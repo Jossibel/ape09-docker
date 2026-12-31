@@ -5,7 +5,7 @@ services:
     container_name: ape09-app
     environment:
       PORT: 3000
-      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@db:27017/${MONGO_DB}?authSource=admin
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
     ports:
       - "${APP_PORT}:3000"
     depends_on:
@@ -15,25 +15,25 @@ services:
       - red-ape09
 
   db:
-    image: mongo:7
+    image: postgres:16-alpine
     container_name: ape09-db
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
     volumes:
-      - datos-mongo:/data/db
+      - datos-postgres:/var/lib/postgresql/data
     networks:
       - red-ape09
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 20s
+      retries: 10
 
 networks:
   red-ape09:
     driver: bridge
 
 volumes:
-  datos-mongo:
+  datos-postgres:

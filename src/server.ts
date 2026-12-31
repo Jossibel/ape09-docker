@@ -1,44 +1,42 @@
 import express from "express";
-import mongoose from "mongoose";
-import { Estudiante } from "./estudiante";
+import { crearEstudiante, crearTabla, listarEstudiantes, pool } from "./estudiante";
 
 const PORT = Number(process.env.PORT) || 3000;
-const MONGO_URI = process.env.MONGO_URI;
 
 const app = express();
 app.use(express.json());
 
-app.get("/salud", (_req, res) => {
-  const conectada = mongoose.connection.readyState === 1;
-  res
-    .status(conectada ? 200 : 503)
-    .json({ api: "ok", baseDatos: conectada ? "conectada" : "desconectada" });
+app.get("/salud", async (_req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ api: "ok", baseDatos: "conectada" });
+  } catch {
+    res.status(503).json({ api: "ok", baseDatos: "desconectada" });
+  }
 });
 
 app.get("/estudiantes", async (_req, res) => {
-  res.json(await Estudiante.find());
+  res.json(await listarEstudiantes());
 });
 
 app.post("/estudiantes", async (req, res) => {
-  try {
-    const nuevo = await Estudiante.create(req.body);
-    console.log(`Estudiante registrado: ${nuevo.nombre}`);
-    res.status(201).json(nuevo);
-  } catch (error) {
-    if (error instanceof mongoose.Error.ValidationError) {
-      res.status(400).json({ error: error.message });
-      return;
-    }
-    throw error;
+  const { nombre, correo, ciclo } = req.body ?? {};
+  const cicloValido = Number.isInteger(ciclo) && ciclo >= 1 && ciclo <= 10;
+  if (typeof nombre !== "string" || !nombre || typeof correo !== "string" || !correo || !cicloValido) {
+    res.status(400).json({ error: "Se necesita nombre, correo y ciclo (de 1 a 10)" });
+    return;
   }
+  const nuevo = await crearEstudiante({ nombre, correo, ciclo });
+  console.log(`Estudiante registrado: ${nuevo.nombre}`);
+  res.status(201).json(nuevo);
 });
 
 async function iniciar() {
-  if (!MONGO_URI) {
-    throw new Error("Falta la variable de entorno MONGO_URI");
+  if (!process.env.DATABASE_URL) {
+    throw new Error("Falta la variable de entorno DATABASE_URL");
   }
-  await mongoose.connect(MONGO_URI);
-  console.log("Conectado a MongoDB");
+  await crearTabla();
+  console.log("Conectado a PostgreSQL");
 
   const servidor = app.listen(PORT, () => {
     console.log(`API escuchando en el puerto ${PORT}`);
@@ -47,7 +45,7 @@ async function iniciar() {
   // docker compose stop envía SIGTERM: cerramos la API y la conexión
   process.on("SIGTERM", () => {
     servidor.close(async () => {
-      await mongoose.disconnect();
+      await pool.end();
       process.exit(0);
     });
   });

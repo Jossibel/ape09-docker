@@ -1,6 +1,6 @@
 # APE 09: Dockerfile multi-stage y Docker Compose
 
-API para registrar estudiantes hecha con Express, TypeScript y MongoDB. La API se construye con un Dockerfile de dos etapas y se levanta junto con la base de datos usando Docker Compose.
+API para registrar estudiantes hecha con Express, TypeScript y PostgreSQL. La API se construye con un Dockerfile de dos etapas y se levanta junto con la base de datos usando Docker Compose.
 
 Autora: Jossibel Pérez. Computación en la Nube, 6to A, Universidad Nacional de Loja.
 
@@ -9,7 +9,7 @@ Autora: Jossibel Pérez. Computación en la Nube, 6to A, Universidad Nacional de
 - Docker con Docker Compose v2 (Docker Desktop ya trae los dos)
 - Git
 
-No hace falta instalar Node.js ni MongoDB. En Windows, ejecuta los comandos en Git Bash.
+No hace falta instalar Node.js ni PostgreSQL. En Windows, ejecuta los comandos en Git Bash.
 
 ## Archivos
 
@@ -36,11 +36,11 @@ docker compose ps
 | Variable | Uso |
 |---|---|
 | `APP_PORT` | Puerto de tu máquina donde se publica la API |
-| `MONGO_USER` | Usuario de MongoDB |
-| `MONGO_PASSWORD` | Contraseña de MongoDB (solo letras y números, porque va dentro de una URL) |
-| `MONGO_DB` | Nombre de la base de datos |
+| `DB_USER` | Usuario de PostgreSQL |
+| `DB_PASSWORD` | Contraseña de PostgreSQL (solo letras y números, porque va dentro de una URL) |
+| `DB_NAME` | Nombre de la base de datos |
 
-MongoDB crea el usuario la primera vez que arranca. Si cambias el usuario o la contraseña después, borra el volumen con `docker compose down -v` y vuelve a levantar los servicios.
+PostgreSQL crea el usuario y la base la primera vez que arranca. Si cambias el usuario o la contraseña después, borra el volumen con `docker compose down -v` y vuelve a levantar los servicios.
 
 ## Probar la API
 
@@ -60,7 +60,7 @@ curl http://localhost:3000/estudiantes
 docker compose logs app
 docker compose exec app ls
 docker compose exec app env
-docker compose exec db mongosh -u admin -p cambiar123 --eval "db.getSiblingDB('estudiantes').estudiantes.find()"
+docker compose exec db psql -U admin -d estudiantes -c "SELECT * FROM estudiantes;"
 ```
 
 El último comando usa los valores de `.env.example`.
@@ -74,7 +74,7 @@ sleep 5
 curl http://localhost:3000/estudiantes
 ```
 
-El estudiante registrado sigue ahí porque los datos están en el volumen `datos-mongo`. Con `docker compose down -v` se borra también el volumen.
+El estudiante registrado sigue ahí porque los datos están en el volumen `datos-postgres`. Con `docker compose down -v` se borra también el volumen.
 
 ## CMD y ENTRYPOINT
 
