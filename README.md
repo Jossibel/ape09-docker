@@ -24,7 +24,7 @@ No hace falta instalar Node.js ni MongoDB. En Windows, ejecuta los comandos en G
 ## Levantar los servicios
 
 ```bash
-git clone <URL-del-repositorio>
+git clone https://github.com/Jossibel/ape09-docker.git
 cd ape09-docker
 cp .env.example .env
 docker compose up -d --build
